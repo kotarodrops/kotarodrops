@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Soulwar Tracker - Drops PT Hombra</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #171717; }
+        ::-webkit-scrollbar-thumb { background: #eab308; border-radius: 3px; }
+        @keyframes slide-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-slide { animation: slide-in 0.2s ease-out; }
+    </style>
+</head>
+<body class="min-h-screen bg-neutral-950 text-neutral-200 p-4 text-sm selection:bg-yellow-500 selection:text-black">
+    <div class="max-w-7xl mx-auto">
+        <header class="mb-6 border-b border-neutral-800 pb-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-2 h-8 bg-yellow-500"></div> 
+                <div>
+                    <h1 class="text-2xl font-bold text-white tracking-tight uppercase">SOULWAR <span class="text-yellow-500">TRACKER</span></h1>
+                    <p class="text-xs text-neutral-400 font-medium uppercase tracking-widest italic">Drops PT Hombra</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <span id="userEmail" class="hidden md:inline text-xs text-neutral-400"></span>
+                <button id="headerLoginButton" onclick="window.openLogin()" class="bg-yellow-600 hover:bg-yellow-500 text-black px-3 py-2 rounded font-bold text-xs uppercase transition-colors">
+                    Entrar
+                </button>
+                <button id="logoutButton" onclick="window.logout()" class="hidden bg-neutral-900 hover:bg-neutral-800 text-neutral-400 border border-neutral-700 px-3 py-2 rounded font-bold text-xs uppercase transition-colors">
+                    Sair
+                </button>
+                <button id="manageTeamButton" onclick="document.getElementById('playerModal').classList.remove('hidden')" 
+                        class="hidden bg-neutral-800 hover:bg-neutral-700 text-yellow-500 border border-yellow-500/30 px-4 py-2 rounded font-bold text-xs uppercase transition-colors items-center gap-2">
+                    <span>⚙️</span> Gerenciar equipe
+                </button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div id="adminPanel" class="hidden lg:col-span-4">
+                <section class="bg-neutral-900 p-6 rounded border border-neutral-800 sticky top-4 shadow-lg shadow-black/50">
+                    <h2 class="text-yellow-500 font-bold mb-4 uppercase text-xs tracking-wider border-b border-neutral-800 pb-2">Novo registro</h2>
+                    <div class="space-y-5">
+                        <div>
+                            <label class="block text-xs font-bold text-neutral-400 mb-1">NOME DO ITEM</label>
+                            <input type="text" id="itemInput" placeholder="Ex.: Soultainter..." class="w-full bg-black text-white p-3 rounded border border-neutral-700 focus:border-yellow-500 outline-none font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-neutral-400 mb-2">PARTICIPANTES DO DROP</label>
+                            <div id="formPlayerList" class="flex flex-col gap-1 bg-black p-2 rounded border border-neutral-700 max-h-[300px] overflow-y-auto">
+                                </div>
+                        </div>
+                        <button onclick="window.registerDrop()" class="w-full bg-yellow-600 hover:bg-yellow-500 text-black font-bold py-3 rounded uppercase tracking-wide transition-all active:scale-[0.98]">
+                            Registrar drop
+                        </button>
+                    </div>
+                </section>
+            </div>
+
+            <div id="recordsPanel" class="lg:col-span-12">
+                <div class="flex gap-1 mb-4 border-b border-neutral-800">
+                    <button onclick="window.switchTab('pending')" id="tabPending" class="py-2 px-6 font-bold text-xs uppercase border-b-2 border-yellow-500 text-white bg-neutral-900/50">Pendentes</button>
+                    <button onclick="window.switchTab('sold')" id="tabSold" class="py-2 px-6 font-bold text-xs uppercase border-b-2 border-transparent text-neutral-500">Vendidos (sem histórico)</button>
+                </div>
+                <div class="grid grid-cols-12 gap-2 px-4 py-2 text-[10px] font-bold text-neutral-500 uppercase tracking-wider bg-neutral-900/50 rounded-t border-b border-neutral-800">
+                    <div class="col-span-4 md:col-span-3">Item / Data</div>
+                    <div class="col-span-4 md:col-span-5">Equipe</div>
+                    <div class="col-span-4 md:col-span-4 text-right">Ações / Valor</div>
+                </div>
+                <div id="pendingList" class="space-y-1"></div>
+                <div id="soldList" class="hidden space-y-1"><p class="p-6 text-center text-neutral-500">O histórico de drops vendidos foi removido desta versão.</p></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="authGate" class="fixed inset-0 bg-black/90 hidden flex items-center justify-center p-4 z-[100] backdrop-blur-sm">
+        <div class="bg-neutral-900 w-full max-w-md p-8 rounded border border-yellow-500/20 shadow-2xl text-center">
+            <div class="w-12 h-1 bg-yellow-500 mx-auto mb-6"></div>
+            <h2 class="text-xl font-black text-white uppercase mb-2">Soulwar Tracker</h2>
+            <p id="authMessage" class="text-sm text-neutral-400 mb-6">Entre com a conta Google administrativa para editar os registros.</p>
+            <button id="loginButton" onclick="window.login()" class="w-full bg-yellow-600 hover:bg-yellow-500 text-black font-bold py-3 px-4 rounded uppercase transition-colors">
+                Entrar com Google
+            </button>
+            <button onclick="window.closeLogin()" class="mt-4 text-xs text-neutral-500 hover:text-white underline">Continuar somente visualizando</button>
+            <p class="text-[11px] text-neutral-600 mt-4">Alterações permitidas somente para pauloporco@hotmail.com</p>
+        </div>
+    </div>
+
+    <div id="playerModal" class="fixed inset-0 bg-black/90 hidden flex items-center justify-center p-4 z-50 backdrop-blur-sm">
+        <div class="bg-neutral-900 w-full max-w-md p-6 rounded border border-yellow-500/20 shadow-2xl">
+            <div class="flex justify-between items-center mb-6 border-b border-neutral-800 pb-4">
+                <h3 class="text-yellow-500 font-bold uppercase tracking-wider">Membros da PT</h3>
+                <button onclick="document.getElementById('playerModal').classList.add('hidden')" class="text-neutral-500 hover:text-white text-xl">&times;</button>
+            </div>
+            <div class="flex gap-2 mb-6">
+                <input type="text" id="newPlayerName" placeholder="Novo nick..." class="flex-1 bg-black text-white p-2 rounded border border-neutral-700 outline-none">
+                <button onclick="window.addPlayer()" class="bg-yellow-600 hover:bg-yellow-500 text-black px-4 rounded font-bold text-xs uppercase">Adicionar</button>
+            </div>
+            <div id="masterPlayerList" class="space-y-2 max-h-[400px] overflow-y-auto pr-2"></div>
+        </div>
+    </div>
+
+    <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, updateDoc, doc, deleteDoc, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDPQjO7v0kdKyYYa2jo643C_VAuLGONmYM",
+      authDomain: "rotacao-de-hombra.firebaseapp.com",
+      projectId: "rotacao-de-hombra",
+      storageBucket: "rotacao-de-hombra.firebasestorage.app",
+      messagingSenderId: "527684085625",
+      appId: "1:527684085625:web:169329705675b4964771a8",
+      measurementId: "G-75HJ9DSE10"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+    const googleProvider = new GoogleAuthProvider();
+    const ALLOWED_EMAIL = "pauloporco@hotmail.com";
+    let unsubscribePlayers = null;
+    let unsubscribeDrops = null;
+    let currentUserIsAdmin = false;
+    let cachedDrops = [];
+
+    document.addEventListener('DOMContentLoaded', () => {
+        function requireAdmin() {
+            if (currentUserIsAdmin) return true;
+            window.openLogin();
+            return false;
+        }
+
+        window.openLogin = () => {
+            document.getElementById('authGate').classList.remove('hidden');
+        };
+
+        window.closeLogin = () => {
+            document.getElementById('authGate').classList.add('hidden');
+        };
+
+        window.login = async () => {
+            const button = document.getElementById('loginButton');
+            const message = document.getElementById('authMessage');
+            button.disabled = true;
+            message.textContent = 'Abrindo o login do Google...';
+            try {
+                googleProvider.setCustomParameters({ prompt: 'select_account' });
+                await signInWithPopup(auth, googleProvider);
+            } catch (error) {
+                console.error('Falha no login:', error);
+                message.textContent = error.code === 'auth/popup-blocked'
+                    ? 'O navegador bloqueou a janela de login. Permita pop-ups e tente novamente.'
+                    : 'Não foi possível entrar. Verifique a conta e tente novamente.';
+            } finally {
+                button.disabled = false;
+            }
+        };
+
+        window.logout = async () => {
+            document.getElementById('playerModal').classList.add('hidden');
+            await signOut(auth);
+        };
+
+        window.addPlayer = async () => {
+            if (!requireAdmin()) return;
+            const name = document.getElementById('newPlayerName').value.trim();
+            if (name) { await addDoc(collection(db, "players"), { name }); document.getElementById('newPlayerName').value = ''; }
+        };
+
+        window.removePlayer = async (id) => {
+            if (!requireAdmin()) return;
+            if(confirm("Deseja excluir este jogador?")) await deleteDoc(doc(db, "players", id));
+        };
+
+        window.registerDrop = async () => {
+            if (!requireAdmin()) return;
+            const item = document.getElementById('itemInput').value.trim();
+            const selPlayers = Array.from(document.querySelectorAll('#formPlayerList input:checked')).map(cb => cb.value);
+            if (!item || selPlayers.length === 0) return alert("Informe o item e selecione os jogadores!");
+            await addDoc(collection(db, "drops"), {
+                item, players: selPlayers, dropDate: new Date().toLocaleDateString('pt-BR'),
+                timestamp: Date.now(), sold: false, price: 0
+            });
+            document.getElementById('itemInput').value = '';
+        };
+
+        window.markAsSold = async (id) => {
+            if (!requireAdmin()) return;
+            const val = prompt("Valor em KKs:");
+            if (val && !isNaN(val)) {
+                await updateDoc(doc(db, "drops", id), { 
+                    sold: true, price: Number(val), 
+                    saleDate: new Date().toLocaleDateString('pt-BR'),
+                    saleTimestamp: Date.now() 
+                });
+            }
+        };
+
+        window.deleteDrop = async (id) => {
+            if (!requireAdmin()) return;
+            if(confirm("Deseja excluir este registro?")) await deleteDoc(doc(db, "drops", id));
+        };
+
+        window.copyTransfer = (text, btnId) => {
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = document.getElementById(btnId);
+                if(btn) btn.innerText = 'OK!';
+                setTimeout(() => { if(btn) btn.innerText = 'COPIAR' }, 1500);
+            });
+        };
+
+       window.switchTab = (type) => {
+            const pList = document.getElementById('pendingList');
+            const sList = document.getElementById('soldList');
+            const pTab = document.getElementById('tabPending');
+            const sTab = document.getElementById('tabSold');
+            if (!pList || !sList || !pTab || !sTab) return;
+
+            if (type === 'pending') {
+                pList.classList.remove('hidden'); sList.classList.add('hidden');
+                pTab.classList.add('border-yellow-500', 'text-white', 'bg-neutral-900/50');
+                pTab.classList.remove('border-transparent', 'text-neutral-500');
+                sTab.classList.add('border-transparent', 'text-neutral-500');
+                sTab.classList.remove('border-yellow-500', 'text-white', 'bg-neutral-900/50');
+            } else {
+                sList.classList.remove('hidden'); pList.classList.add('hidden');
+                sTab.classList.add('border-yellow-500', 'text-white', 'bg-neutral-900/50');
+                sTab.classList.remove('border-transparent', 'text-neutral-500');
+                pTab.classList.add('border-transparent', 'text-neutral-500');
+                pTab.classList.remove('border-yellow-500', 'text-white', 'bg-neutral-900/50');
+            }
+        };
+
+        window.processAndRenderDrops = (allDrops) => {
+            cachedDrops = allDrops;
+            const pendingList = document.getElementById('pendingList');
+            const soldList = document.getElementById('soldList');
+            if (!pendingList || !soldList) return;
+            pendingList.innerHTML = '';
+            soldList.innerHTML = '<p class="p-6 text-center text-neutral-500">O histórico de drops vendidos foi removido desta versão.</p>';
+            
+            const pending = allDrops
+                .filter(d => !d.sold)
+                .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            pending.forEach(d => renderRow(d, pendingList, false));
+        };
+
+        function renderRow(drop, container, isSold) {
+            const shareGold = isSold ? Math.floor((drop.price * 1000000) / drop.players.length) : 0;
+            const shareKk = isSold ? (drop.price / drop.players.length).toFixed(2) : 0;
+            
+            const html = `
+                <div class="bg-neutral-900 border border-neutral-800 p-5 rounded mb-2 group animate-slide shadow-inner">
+                    <div class="grid grid-cols-12 items-center gap-4">
+                        <div class="col-span-12 md:col-span-4">
+                            <div class="text-yellow-500 font-extrabold uppercase text-sm tracking-wide mb-1">${drop.item}</div>
+                            <div class="text-[11px] text-neutral-400 font-medium">${isSold ? 'Vendido em: ' + drop.saleDate : 'Registrado em: ' + drop.dropDate}</div>
+                        </div>
+                        <div class="col-span-12 md:col-span-4">
+                            <div class="flex flex-wrap gap-1.5">
+                                ${drop.players.map(p => `<span class="bg-neutral-800 text-white px-2 py-0.5 rounded text-[11px] border border-neutral-700 font-semibold shadow-sm">${p}</span>`).join('')}
+                            </div>
+                        </div>
+                        <div class="col-span-12 md:col-span-4 text-right flex flex-col items-end gap-2">
+                            ${currentUserIsAdmin && !isSold ? 
+                                `<button onclick="window.markAsSold('${drop.id}')" class="bg-yellow-600 hover:bg-yellow-500 text-black px-4 py-1.5 rounded text-xs font-black uppercase transition-all shadow-lg">VENDER</button>
+                                 <button onclick="window.deleteDrop('${drop.id}')" class="text-[10px] text-neutral-500 hover:text-red-400 underline tracking-tight">excluir registro</button>` : 
+                                `${isSold ? `<div class="flex flex-col items-end">
+                                    <span class="text-green-400 font-black text-lg leading-none">${drop.price}kk</span>
+                                    <span class="text-[11px] text-white font-bold mt-1 bg-green-950/30 px-2 py-0.5 rounded border border-green-900/50">${shareKk}kk c/u</span>
+                                    <button onclick="window.deleteDrop('${drop.id}')" class="text-[10px] text-neutral-600 hover:text-red-500 mt-2 flex items-center gap-1">
+                                        <span>🗑️</span> Excluir do histórico
+                                    </button>
+                                 </div>` : '<span class="text-[10px] text-neutral-600 uppercase">Somente leitura</span>'}`
+                            }
+                        </div>
+                    </div>
+                    ${isSold ? `<div class="mt-4 hidden group-hover:block border-t border-neutral-800 pt-3 text-left">
+                        <p class="text-[10px] text-yellow-500/70 mb-2 uppercase font-black tracking-widest">📋 Comandos de transferência bancária</p>
+                        <div class="grid grid-cols-1 gap-1.5">
+                            ${drop.players.map((p, i) => {
+                                const cmd = `transfer ${shareGold} to ${p}`;
+                                const bId = `b-${drop.id}-${i}`;
+                                return `
+                                <div class="flex justify-between text-[12px] bg-black/50 p-2 rounded border border-neutral-800 items-center hover:border-neutral-600 transition-colors">
+                                    <span class="font-mono text-white font-medium">${cmd}</span>
+                                    <button id="${bId}" onclick="window.copyTransfer('${cmd}', '${bId}')" class="bg-neutral-800 hover:bg-yellow-600 hover:text-black text-yellow-500 font-bold px-3 py-1 rounded text-[10px] transition-all">COPIAR</button>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    </div>` : ''}
+                </div>`;
+            container.insertAdjacentHTML('beforeend', html);
+        }
+
+        function stopDataListeners() {
+            if (unsubscribePlayers) unsubscribePlayers();
+            if (unsubscribeDrops) unsubscribeDrops();
+            unsubscribePlayers = null;
+            unsubscribeDrops = null;
+            document.getElementById('formPlayerList').innerHTML = '';
+            document.getElementById('masterPlayerList').innerHTML = '';
+            document.getElementById('pendingList').innerHTML = '';
+        }
+
+        function startDataListeners() {
+            if (unsubscribePlayers || unsubscribeDrops) return;
+
+            unsubscribePlayers = onSnapshot(collection(db, "players"), (s) => {
+                const p = s.docs.map(d => ({id:d.id, ...d.data()}));
+                document.getElementById('formPlayerList').innerHTML = p.map(player => `<label class="flex gap-2 p-1 items-center hover:bg-neutral-800 cursor-pointer"><input type="checkbox" value="${player.name}" class="accent-yellow-500"> <span class="text-xs text-white">${player.name}</span></label>`).join('');
+                document.getElementById('masterPlayerList').innerHTML = p.map(player => `<div class="flex justify-between bg-black p-2 mb-1 border border-neutral-800"><span class="text-white">${player.name}</span><button onclick="window.removePlayer('${player.id}')" class="text-red-500 font-bold">✕</button></div>`).join('');
+            }, (error) => {
+                console.error('Erro ao carregar jogadores:', error);
+                alert('Não foi possível acessar os jogadores. Confira as regras do Firestore.');
+            });
+
+            unsubscribeDrops = onSnapshot(query(collection(db, "drops"), where("sold", "==", false)), (s) => {
+                window.processAndRenderDrops(s.docs.map(d => ({id:d.id, ...d.data()})));
+            }, (error) => {
+                console.error('Erro ao carregar drops:', error);
+                alert('Não foi possível acessar os drops. Confira as regras do Firestore.');
+            });
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            const gate = document.getElementById('authGate');
+            const message = document.getElementById('authMessage');
+            const userEmail = document.getElementById('userEmail');
+            const headerLoginButton = document.getElementById('headerLoginButton');
+            const logoutButton = document.getElementById('logoutButton');
+            const manageTeamButton = document.getElementById('manageTeamButton');
+            const adminPanel = document.getElementById('adminPanel');
+            const recordsPanel = document.getElementById('recordsPanel');
+            const normalizedEmail = user?.email?.toLowerCase() || '';
+
+            if (user && normalizedEmail === ALLOWED_EMAIL) {
+                currentUserIsAdmin = true;
+                userEmail.textContent = user.email;
+                userEmail.classList.remove('hidden');
+                headerLoginButton.classList.add('hidden');
+                logoutButton.classList.remove('hidden');
+                manageTeamButton.classList.remove('hidden');
+                manageTeamButton.classList.add('flex');
+                adminPanel.classList.remove('hidden');
+                recordsPanel.classList.remove('lg:col-span-12');
+                recordsPanel.classList.add('lg:col-span-8');
+                gate.classList.add('hidden');
+                window.processAndRenderDrops(cachedDrops);
+                return;
+            }
+
+            currentUserIsAdmin = false;
+            userEmail.textContent = '';
+            userEmail.classList.add('hidden');
+            headerLoginButton.classList.remove('hidden');
+            logoutButton.classList.add('hidden');
+            manageTeamButton.classList.add('hidden');
+            manageTeamButton.classList.remove('flex');
+            adminPanel.classList.add('hidden');
+            recordsPanel.classList.add('lg:col-span-12');
+            recordsPanel.classList.remove('lg:col-span-8');
+            document.getElementById('playerModal').classList.add('hidden');
+            window.processAndRenderDrops(cachedDrops);
+
+            if (user) {
+                message.textContent = `A conta ${user.email || 'selecionada'} não está autorizada.`;
+                gate.classList.remove('hidden');
+                await signOut(auth);
+            }
+        });
+
+        startDataListeners();
+    });
+</script>
+</body>
+</html>
